@@ -97,6 +97,8 @@ tr.sf01-loss td{background:#fff5f5}
 .podest-bar.r1{height:80px;background:linear-gradient(170deg,#ffe066,#c89000)}
 .podest-bar.r2{height:54px;background:linear-gradient(170deg,#d8d8d8,#9a9a9a)}
 .podest-bar.r3{height:36px;background:linear-gradient(170deg,#e8c09a,#b8763c)}
+.cancelled-stamp{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-18deg);font-size:26px;font-weight:900;color:rgba(220,38,38,.82);border:4px solid rgba(220,38,38,.72);border-radius:5px;padding:5px 20px;letter-spacing:.08em;pointer-events:none;white-space:nowrap;z-index:10;user-select:none;text-transform:uppercase}
+.cancelled-badge{display:inline-block;font-size:10px;font-weight:700;color:#dc2626;border:1.5px solid #dc2626;border-radius:3px;padding:1px 5px;letter-spacing:.05em;margin-left:6px;vertical-align:middle;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -328,7 +330,7 @@ const SEED = {
         {gegner:'SV Dresden-Neustadt',sf01:3,opp:3}
       ]
     },
-    { date:'28.11.2026', venue:'FV Löbtauer Kickers 3', trikot:'', excludedPlayers:['Alexander','Julian'],
+    { date:'28.11.2026', venue:'FV Löbtauer Kickers 3', trikot:'', cancelled:true, excludedPlayers:['Alexander','Julian'],
       players:[
         {name:'Friedi',gespielt:false,tore:0,vorl:0},{name:'Jakob',gespielt:false,tore:0,vorl:0},{name:'Noah',gespielt:false,tore:0,vorl:0},{name:'Luis',gespielt:false,tore:0,vorl:0},{name:'Maximilian',gespielt:false,tore:0,vorl:0},{name:'Nepomuk',gespielt:false,tore:0,vorl:0},{name:'Oskar',gespielt:false,tore:0,vorl:0},{name:'Paul',gespielt:false,tore:0,vorl:0},{name:'Richard',gespielt:false,tore:0,vorl:0},{name:'Friedrich',gespielt:false,tore:0,vorl:0},{name:'Branko',gespielt:false,tore:0,vorl:0},{name:'Heino',gespielt:false,tore:0,vorl:0},{name:'Walter',gespielt:false,tore:0,vorl:0},{name:'Theo',gespielt:false,tore:0,vorl:0}
       ],
@@ -359,6 +361,14 @@ function loadData() {
       // migrate: add trikot field if missing
       ['hinrunde','rueckrunde'].forEach(rnd => {
         if (DATA[rnd]) DATA[rnd].forEach(t => { if (!('trikot' in t)) t.trikot = ''; });
+      });
+      // migrate: sync cancelled flag from SEED (authoritative source)
+      ['hinrunde','rueckrunde'].forEach(rnd => {
+        if (!DATA[rnd]) return;
+        DATA[rnd].forEach(t => {
+          const seedT = (SEED[rnd]||[]).find(s => s.date === t.date && s.venue === t.venue);
+          t.cancelled = seedT ? !!seedT.cancelled : false;
+        });
       });
       // migrate: add players that were added to PLAYERS_H/PLAYERS_R after initial save
       const playerLists = { hinrunde: PLAYERS_H, rueckrunde: PLAYERS_R };
@@ -840,7 +850,7 @@ function renderTabelle() {
         if (mi === 0) tr.style.borderTop = '2px solid #ddd';
         tr.innerHTML = `
           <td>${rnd==='hinrunde'?'Hinrunde':'Rückrunde'}</td>
-          <td>${t.date}</td>
+          <td>${t.date}${(t.cancelled && mi===0) ? '<span class="cancelled-badge">ABGESAGT</span>' : ''}</td>
           <td>${t.venue}</td>
           <td>${m.gegner}</td>
           <td class="stat-number">${m.sf01??'–'}</td>
@@ -863,7 +873,7 @@ function renderTrikots() {
       const hasData = t.players.some(p => p.gespielt) || t.matches.some(m => m.sf01 !== null);
       tr.innerHTML = `
         <td>${rnd==='hinrunde'?'Hinrunde':'Rückrunde'}</td>
-        <td>${t.date}</td>
+        <td>${t.date}${t.cancelled ? '<span class="cancelled-badge">ABGESAGT</span>' : ''}</td>
         <td>${t.venue}</td>
         <td style="${t.trikot?'color:#276749;font-weight:600':'color:#a0aec0'}">${t.trikot?JERSEY+' '+t.trikot:'– noch offen –'}</td>`;
       tbody.appendChild(tr);
@@ -932,6 +942,7 @@ function renderTurnierUebersicht() {
 
       const card = document.createElement('div');
       card.className = 'card';
+      if (t.cancelled) card.style.position = 'relative';
       card.innerHTML = `
         <div class="card-header">
           <span style="color:#888;font-weight:400;font-size:11px">${rnd==='hinrunde'?'Hinrunde':'Rückrunde'}</span>
@@ -942,6 +953,12 @@ function renderTurnierUebersicht() {
           ${trikotHtml}
         </div>
         <div class="card-body">${matchesHtml}${playersHtml}</div>`;
+      if (t.cancelled) {
+        const stamp = document.createElement('div');
+        stamp.className = 'cancelled-stamp';
+        stamp.textContent = 'ABGESAGT!';
+        card.appendChild(stamp);
+      }
       container.appendChild(card);
     });
   });

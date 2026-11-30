@@ -835,6 +835,15 @@ function renderTabelle() {
     DATA[rnd].forEach(t => {
       const bg = tIdx % 2 === 1 ? '#f7f7f7' : '#fff';
       const isFirst = true;
+      if (t.cancelled) {
+        const stampTr = document.createElement('tr');
+        stampTr.style.borderTop = '2px solid #ddd';
+        stampTr.style.background = bg;
+        stampTr.innerHTML = `<td colspan="7" style="padding:10px 8px;text-align:center">
+          <span style="display:inline-block;font-size:20px;font-weight:900;color:rgba(220,38,38,.82);border:3px solid rgba(220,38,38,.72);border-radius:5px;padding:3px 18px;letter-spacing:.08em;transform:rotate(-6deg);display:inline-block">ABGESAGT!</span>
+        </td>`;
+        rtbody.appendChild(stampTr);
+      }
       t.matches.forEach((m, mi) => {
         if (!m.gegner) return;
         const tr = document.createElement('tr');
@@ -847,7 +856,6 @@ function renderTabelle() {
         }
         tr.className = cls;
         tr.style.background = bg;
-        if (mi === 0) tr.style.borderTop = '2px solid #ddd';
         tr.innerHTML = `
           <td>${rnd==='hinrunde'?'Hinrunde':'Rückrunde'}</td>
           <td>${t.date}${(t.cancelled && mi===0) ? '<span class="cancelled-badge">ABGESAGT</span>' : ''}</td>
